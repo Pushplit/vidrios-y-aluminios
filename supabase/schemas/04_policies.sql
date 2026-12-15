@@ -2,6 +2,8 @@ alter table perfiles enable row level security;
 alter table empleados enable row level security;
 alter table articulos enable row level security;
 alter table movimientos enable row level security;
+alter table clientes enable row level security;
+alter table obras enable row level security;
 
 create policy "ver perfiles" on perfiles for select to authenticated
   using (id = (select auth.uid()) or (select es_admin()));
@@ -13,6 +15,16 @@ create policy "admin escribe" on empleados for all to authenticated
 create policy "leer" on articulos for select to authenticated using (true);
 create policy "admin escribe" on articulos for all to authenticated
   using ((select es_admin())) with check ((select es_admin()));
+
+-- Clientes y obras: el encargado puede darlos de alta al registrar una salida.
+-- No se borran (se desactivan / cierran), para no perder el rastro.
+create policy "leer" on clientes for select to authenticated using (true);
+create policy "crear" on clientes for insert to authenticated with check (true);
+create policy "editar" on clientes for update to authenticated using (true) with check (true);
+
+create policy "leer" on obras for select to authenticated using (true);
+create policy "crear" on obras for insert to authenticated with check (true);
+create policy "editar" on obras for update to authenticated using (true) with check (true);
 
 -- Movimientos: se leen y se registran. No hay política de update ni delete:
 -- la única corrección posible es cancelar_movimiento().

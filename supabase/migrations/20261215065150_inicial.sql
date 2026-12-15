@@ -172,7 +172,7 @@ begin
 
   if not found then
     raise exception 'El movimiento % no existe o ya está cancelado', p_id
-      using errcode = 'P0002';
+      using errcode = 'PT404';
   end if;
 end
 $function$

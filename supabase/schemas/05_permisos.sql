@@ -2,11 +2,12 @@
 -- que se crea en public. Aquí los recortamos (defensa en profundidad además de RLS).
 
 -- Nadie sin sesión toca nada.
-revoke all on perfiles, empleados, articulos, movimientos from anon;
-revoke all on existencias, alertas_stock, herramientas_prestadas from anon;
+revoke all on perfiles, empleados, articulos, movimientos, clientes, obras from anon;
+revoke all on existencias, alertas_stock, herramientas_prestadas, consumo_obras from anon;
 
 -- TRUNCATE no pasa por RLS: se quita siempre.
-revoke truncate on perfiles, empleados, articulos, movimientos from authenticated;
+revoke truncate on perfiles, empleados, articulos, movimientos, clientes, obras from authenticated;
+revoke delete on clientes, obras from authenticated;
 
 -- Movimientos y perfiles no se editan ni se borran desde la app.
 revoke update, delete on movimientos from authenticated;
@@ -22,3 +23,6 @@ grant execute on function cancelar_movimiento(bigint, text) to authenticated;
 
 -- La función del trigger no se llama directamente.
 revoke execute on function crear_perfil() from public, anon, authenticated;
+
+-- El código automático de obras usa esta secuencia al insertar.
+revoke all on sequence obras_codigo_seq from anon;

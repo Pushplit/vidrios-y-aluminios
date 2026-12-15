@@ -1,3 +1,12 @@
+-- ⚠ AL GENERAR MIGRACIONES (supabase db diff):
+-- La herramienta de diff NO conserva `security_invoker = true`. Siempre propone
+-- borrar y recrear estas vistas sin esa opción, aunque no hayan cambiado.
+--   • Si no cambiaste ninguna vista: borra esos drop/create de la migración nueva.
+--   • Si sí cambiaste alguna: agrega al final de la migración
+--       alter view public.<vista> set (security_invoker = true);
+--     y vuelve a aplicar los revoke de 05_permisos.sql.
+-- Sin security_invoker, la vista se salta RLS.
+
 create view existencias with (security_invoker = true) as
 select a.id, a.codigo, a.nombre, a.tipo, a.categoria, a.unidad, a.stock_minimo, a.activo,
   coalesce(sum(case m.tipo when 'salida' then -m.cantidad else m.cantidad end), 0) as stock
@@ -25,3 +34,17 @@ where a.tipo = 'herramienta'
   and m.estatus = 'activo'
 group by e.id, e.nombre, a.id, a.codigo, a.nombre, a.unidad
 having sum(case m.tipo when 'salida' then m.cantidad else -m.cantidad end) > 0;
+
+-- Consumo neto (salidas - devoluciones) por obra y artículo.
+create view consumo_obras with (security_invoker = true) as
+select o.id as obra_id, o.codigo as obra_codigo, o.nombre as obra, o.estatus as obra_estatus,
+  c.id as cliente_id, c.nombre as cliente,
+  a.id as articulo_id, a.codigo, a.nombre as articulo, a.tipo, a.unidad,
+  sum(case m.tipo when 'salida' then m.cantidad else -m.cantidad end) as total
+from movimientos m
+join obras o on o.id = m.obra_id
+left join clientes c on c.id = o.cliente_id
+join articulos a on a.id = m.articulo_id
+where m.estatus = 'activo'
+  and m.tipo in ('salida','devolucion')
+group by o.id, o.codigo, o.nombre, o.estatus, c.id, c.nombre, a.id, a.codigo, a.nombre, a.tipo, a.unidad;

@@ -41,23 +41,36 @@ insert into articulos (codigo, nombre, tipo, categoria, unidad, stock_minimo) va
   ('COR-002', 'Cortador de vidrio',         'herramienta', 'Manuales',  'pieza', 0),
   ('REM-003', 'Remachadora',                'herramienta', 'Manuales',  'pieza', 0);
 
--- Movimientos de ejemplo registrados por el admin local.
-insert into movimientos (articulo_id, empleado_id, tipo, cantidad, creado_por)
-select a.id, e.id, v.tipo, v.cantidad, '11111111-1111-1111-1111-111111111111'
+insert into clientes (nombre, telefono) values
+  ('Constructora Del Valle', '55 1234 5678'),
+  ('Sra. Gutiérrez',         '55 8765 4321');
+
+insert into obras (cliente_id, nombre, direccion)
+select c.id, v.obra, v.direccion
 from (values
-  ( 1, 'BIS-001', null,             'entrada',    100),
-  ( 2, 'JAL-010', null,             'entrada',     15),
-  ( 3, 'SIL-100', null,             'entrada',     24),
-  ( 4, 'VIN-005', null,             'entrada',    200),
-  ( 5, 'TAL-001', null,             'entrada',      2),
-  ( 6, 'COR-002', null,             'entrada',      3),
-  ( 7, 'REM-003', null,             'entrada',      2),
-  ( 8, 'BIS-001', 'Juan Pérez',     'salida',      12),
-  ( 9, 'JAL-010', 'María López',    'salida',       8),
-  (10, 'TAL-001', 'Carlos Ramírez', 'salida',       1),
-  (11, 'COR-002', 'Juan Pérez',     'salida',       1),
-  (12, 'COR-002', 'Juan Pérez',     'devolucion',   1)
-) as v(n, codigo, empleado, tipo, cantidad)
+  ('Constructora Del Valle', 'Torre Norte - canceles de baño', 'Av. Reforma 100'),
+  ('Sra. Gutiérrez',         'Ventanas de cocina',             'Calle Pino 23')
+) as v(cliente, obra, direccion)
+join clientes c on c.nombre = v.cliente;
+
+-- Movimientos de ejemplo registrados por el admin local.
+insert into movimientos (articulo_id, empleado_id, obra_id, tipo, cantidad, creado_por)
+select a.id, e.id, o.id, v.tipo, v.cantidad, '11111111-1111-1111-1111-111111111111'
+from (values
+  ( 1, 'BIS-001', null,             'entrada',    100, null),
+  ( 2, 'JAL-010', null,             'entrada',     15, null),
+  ( 3, 'SIL-100', null,             'entrada',     24, null),
+  ( 4, 'VIN-005', null,             'entrada',    200, null),
+  ( 5, 'TAL-001', null,             'entrada',      2, null),
+  ( 6, 'COR-002', null,             'entrada',      3, null),
+  ( 7, 'REM-003', null,             'entrada',      2, null),
+  ( 8, 'BIS-001', 'Juan Pérez',     'salida',      12, 'Torre Norte - canceles de baño'),
+  ( 9, 'JAL-010', 'María López',    'salida',       8, 'Ventanas de cocina'),
+  (10, 'TAL-001', 'Carlos Ramírez', 'salida',       1, null),
+  (11, 'COR-002', 'Juan Pérez',     'salida',       1, null),
+  (12, 'COR-002', 'Juan Pérez',     'devolucion',   1, null)
+) as v(n, codigo, empleado, tipo, cantidad, obra)
 join articulos a on a.codigo = v.codigo
 left join empleados e on e.nombre = v.empleado
+left join obras o on o.nombre = v.obra
 order by v.n;
