@@ -16,7 +16,7 @@ create table articulos (
   tipo text not null check (tipo in ('herraje','herramienta')),
   categoria text,
   unidad text not null default 'pieza'
-    check (unidad in ('pieza','metro','caja','juego','rollo','kg','litro')),
+    check (unidad in ('pieza','metro','par','caja','juego','rollo','kg','litro')),
   stock_minimo numeric not null default 0 check (stock_minimo >= 0),
   foto_path text,
   activo boolean not null default true
