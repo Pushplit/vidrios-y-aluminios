@@ -9,11 +9,26 @@ function datos<T>({ data, error }: { data: T | null; error: unknown }): T {
 
 // ---------- Lecturas ----------
 
+/** Supabase entrega como máximo 1,000 filas por consulta: pide páginas hasta traerlas todas. */
+async function todas<T>(
+  pagina: (desde: number, hasta: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+) {
+  const res: T[] = []
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await pagina(desde, desde + 999)
+    if (error) throw error
+    res.push(...(data ?? []))
+    if (!data || data.length < 1000) return res
+  }
+}
+
 export function useExistencias() {
   return useQuery({
     queryKey: ['existencias'],
-    queryFn: async () =>
-      datos(await supabase.from('existencias').select('*').eq('activo', true).order('nombre')),
+    queryFn: () =>
+      todas((d, h) =>
+        supabase.from('existencias').select('*').eq('activo', true).order('nombre').order('id').range(d, h),
+      ),
   })
 }
 
@@ -96,11 +111,12 @@ export function useEmpleados({ soloActivos = false } = {}) {
 export function useArticulos({ soloActivos = false } = {}) {
   return useQuery({
     queryKey: ['articulos', { soloActivos }],
-    queryFn: async () => {
-      let q = supabase.from('articulos').select('*').order('nombre')
-      if (soloActivos) q = q.eq('activo', true)
-      return datos(await q)
-    },
+    queryFn: () =>
+      todas((d, h) => {
+        let q = supabase.from('articulos').select('*')
+        if (soloActivos) q = q.eq('activo', true)
+        return q.order('nombre').order('id').range(d, h)
+      }),
   })
 }
 
@@ -182,6 +198,25 @@ export function useGuardar<T extends TablaEditable>(tabla: T) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [tabla] })
+      invalidarInventario(qc)
+    },
+  })
+}
+
+/** Alta o actualización masiva de artículos; el código decide si es nuevo o existente. */
+export function useImportarArticulos() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (filas: Tablas['articulos']['Insert'][]) => {
+      for (let i = 0; i < filas.length; i += 500) {
+        const { error } = await supabase
+          .from('articulos')
+          .upsert(filas.slice(i, i + 500), { onConflict: 'codigo' })
+        if (error) throw error
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['articulos'] })
       invalidarInventario(qc)
     },
   })

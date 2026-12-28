@@ -1,7 +1,13 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 
-const url = import.meta.env.VITE_SUPABASE_URL
+// "auto" (solo desarrollo local): Supabase está en la misma computadora que sirve la app,
+// así que se usa la dirección con la que se abrió (localhost o la IP de la red),
+// aunque esa IP cambie.
+const url =
+  import.meta.env.VITE_SUPABASE_URL === 'auto'
+    ? `${window.location.protocol}//${window.location.hostname}:54321`
+    : import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
 if (!url || !key) {
@@ -22,4 +28,4 @@ export type HerramientaPrestada = Vistas['herramientas_prestadas']['Row']
 
 export type TipoMovimiento = 'entrada' | 'salida' | 'devolucion'
 export type TipoArticulo = 'herraje' | 'herramienta'
-export const UNIDADES = ['pieza', 'metro', 'caja', 'juego', 'rollo', 'kg', 'litro'] as const
+export const UNIDADES = ['pieza', 'metro', 'par', 'caja', 'juego', 'rollo', 'kg', 'litro'] as const

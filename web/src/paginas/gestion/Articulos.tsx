@@ -4,6 +4,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Campo, DialogoFormulario, FilaCatalogo, PaginaCatalogo } from '@/components/Catalogo'
+import { ImportarArticulos } from '@/components/ImportarArticulos'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import {
@@ -18,11 +19,7 @@ import { mensajeError } from '@/lib/formato'
 import { UNIDADES, type Articulo } from '@/lib/supabase'
 
 const esquema = z.object({
-  codigo: z
-    .string()
-    .trim()
-    .min(1, 'Escribe un código')
-    .transform((s) => s.toUpperCase()),
+  codigo: z.string().trim().min(1, 'Escribe un código'),
   nombre: z.string().trim().min(1, 'Escribe el nombre'),
   tipo: z.enum(['herraje', 'herramienta']),
   categoria: z.string().trim(),
@@ -87,6 +84,7 @@ export function Articulos() {
         consulta={articulos}
         vacio="Aún no hay artículos."
         onAgregar={() => abrir('nuevo')}
+        extra={<ImportarArticulos existentes={articulos.data ?? []} />}
         claveFila={(a) => a.id}
         fila={(a) => (
           <FilaCatalogo
@@ -115,7 +113,7 @@ export function Articulos() {
       >
         <div className="grid grid-cols-2 gap-3">
           <Campo id="codigo" etiqueta="Código" error={errores.codigo?.message}>
-            <Input id="codigo" className="h-11 uppercase" {...form.register('codigo')} />
+            <Input id="codigo" className="h-11" {...form.register('codigo')} />
           </Campo>
           <Campo id="tipo" etiqueta="Tipo">
             <Controller
