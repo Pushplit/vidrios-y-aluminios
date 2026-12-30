@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useClientes, useGuardar, useObras, type ObraConCliente } from '@/lib/consultas'
-import { formatearCantidad, mensajeError } from '@/lib/formato'
+import { formatearCantidad, mensajeError, nombreCompleto } from '@/lib/formato'
 import { supabase } from '@/lib/supabase'
 
 const esquema = z.object({
@@ -33,7 +33,7 @@ function ConsumoObra({ obraId }: { obraId: number }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('consumo_obras')
-        .select('articulo_id, codigo, articulo, unidad, total')
+        .select('articulo_id, codigo, articulo, unidad, total, medida1, medida2, medida3, marca')
         .eq('obra_id', obraId)
         .order('articulo')
       if (error) throw error
@@ -62,7 +62,7 @@ function ConsumoObra({ obraId }: { obraId: number }) {
           {consumo.data.map((c) => (
             <li key={c.articulo_id} className="flex justify-between gap-2 py-1.5">
               <span className="truncate">
-                {c.articulo} <span className="text-muted-foreground">{c.codigo}</span>
+                {nombreCompleto({ ...c, nombre: c.articulo })} <span className="text-muted-foreground">{c.codigo}</span>
               </span>
               <span className="font-medium tabular-nums">
                 {formatearCantidad(c.total, c.unidad)}
@@ -124,6 +124,8 @@ export function Obras() {
         onAgregar={() => abrir('nuevo')}
         textoAgregar="Nueva obra"
         claveFila={(o) => o.id}
+        buscar={(o) => [o.codigo, o.nombre, o.cliente?.nombre, o.direccion]}
+        placeholderBuscar="Buscar por código, obra o cliente…"
         extra={
           <Tabs
             value={verCerradas ? 'todas' : 'abiertas'}

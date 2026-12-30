@@ -2,7 +2,7 @@ import { ArrowDownLeft, ArrowUpRight, Undo2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Badge } from '@/components/ui/badge'
 import type { Movimiento } from '@/lib/consultas'
-import { ETIQUETA_TIPO, formatearCantidad, formatearFecha, signo } from '@/lib/formato'
+import { ETIQUETA_TIPO, formatearCantidad, formatearFecha, nombreCompleto, signo } from '@/lib/formato'
 import { cn } from '@/lib/utils'
 
 const ICONO = {
@@ -30,7 +30,7 @@ export function FilaMovimiento({ m, accion }: { m: Movimiento; accion?: ReactNod
       </div>
       <div className="min-w-0 flex-1">
         <p className={cn('truncate font-medium', cancelado && 'line-through')}>
-          {m.articulo?.nombre}
+          {m.articulo && nombreCompleto(m.articulo)}
         </p>
         <p className="text-muted-foreground truncate text-sm">
           {ETIQUETA_TIPO[tipo]}

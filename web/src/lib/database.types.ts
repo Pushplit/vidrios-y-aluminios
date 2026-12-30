@@ -39,9 +39,23 @@ export type Database = {
           activo: boolean
           categoria: string | null
           codigo: string
+          color: string | null
+          costo_proveedor: number | null
+          costo_unitario: number | null
+          familia: string | null
           foto_path: string | null
           id: number
+          m2: number | null
+          mano_obra: number | null
+          mano_obra_detalle: string | null
+          marca: string | null
+          medida1: string | null
+          medida2: string | null
+          medida3: string | null
+          modelo: string | null
           nombre: string
+          precio_publico: number | null
+          referencia: string | null
           stock_minimo: number
           tipo: string
           unidad: string
@@ -50,9 +64,23 @@ export type Database = {
           activo?: boolean
           categoria?: string | null
           codigo: string
+          color?: string | null
+          costo_proveedor?: number | null
+          costo_unitario?: number | null
+          familia?: string | null
           foto_path?: string | null
           id?: never
+          m2?: number | null
+          mano_obra?: number | null
+          mano_obra_detalle?: string | null
+          marca?: string | null
+          medida1?: string | null
+          medida2?: string | null
+          medida3?: string | null
+          modelo?: string | null
           nombre: string
+          precio_publico?: number | null
+          referencia?: string | null
           stock_minimo?: number
           tipo: string
           unidad?: string
@@ -61,9 +89,23 @@ export type Database = {
           activo?: boolean
           categoria?: string | null
           codigo?: string
+          color?: string | null
+          costo_proveedor?: number | null
+          costo_unitario?: number | null
+          familia?: string | null
           foto_path?: string | null
           id?: never
+          m2?: number | null
+          mano_obra?: number | null
+          mano_obra_detalle?: string | null
+          marca?: string | null
+          medida1?: string | null
+          medida2?: string | null
+          medida3?: string | null
+          modelo?: string | null
           nombre?: string
+          precio_publico?: number | null
+          referencia?: string | null
           stock_minimo?: number
           tipo?: string
           unidad?: string
@@ -292,6 +334,10 @@ export type Database = {
           categoria: string | null
           codigo: string | null
           id: number | null
+          marca: string | null
+          medida1: string | null
+          medida2: string | null
+          medida3: string | null
           nombre: string | null
           stock: number | null
           stock_minimo: number | null
@@ -307,6 +353,10 @@ export type Database = {
           cliente: string | null
           cliente_id: number | null
           codigo: string | null
+          marca: string | null
+          medida1: string | null
+          medida2: string | null
+          medida3: string | null
           obra: string | null
           obra_codigo: string | null
           obra_estatus: string | null
@@ -323,6 +373,10 @@ export type Database = {
           categoria: string | null
           codigo: string | null
           id: number | null
+          marca: string | null
+          medida1: string | null
+          medida2: string | null
+          medida3: string | null
           nombre: string | null
           stock: number | null
           stock_minimo: number | null
@@ -339,6 +393,10 @@ export type Database = {
           codigo: string | null
           empleado: string | null
           empleado_id: number | null
+          marca: string | null
+          medida1: string | null
+          medida2: string | null
+          medida3: string | null
           ultima_salida: string | null
           unidad: string | null
         }
@@ -362,6 +420,7 @@ export type Database = {
         }[]
       }
       es_admin: { Args: never; Returns: boolean }
+      importar_articulos: { Args: { p_filas: Json }; Returns: Json }
     }
     Enums: {
       [_ in never]: never

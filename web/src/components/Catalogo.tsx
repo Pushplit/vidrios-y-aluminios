@@ -1,5 +1,5 @@
-import { ArrowLeft, Plus } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ArrowLeft, Plus, Search, X } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import { Cargando, ErrorCarga, Vacio } from '@/components/Estados'
 import { Button } from '@/components/ui/button'
@@ -12,7 +12,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+
+/** Minúsculas y sin acentos, para comparar búsquedas. */
+const normalizar = (s: string) =>
+  s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 /** Marco común de las pantallas de catálogo (lista + botón Agregar). */
 export function PaginaCatalogo<T>({
@@ -24,6 +29,8 @@ export function PaginaCatalogo<T>({
   fila,
   claveFila,
   extra,
+  buscar,
+  placeholderBuscar = 'Buscar…',
 }: {
   titulo: string
   consulta: { isPending: boolean; error: unknown; data: T[] | undefined }
@@ -33,7 +40,21 @@ export function PaginaCatalogo<T>({
   fila: (item: T) => ReactNode
   claveFila: (item: T) => number
   extra?: ReactNode
+  /** Textos de cada registro en los que busca el buscador; sin esto no hay buscador. */
+  buscar?: (item: T) => (string | null | undefined)[]
+  placeholderBuscar?: string
 }) {
+  const [texto, setTexto] = useState('')
+  const palabras = normalizar(texto).split(/\s+/).filter(Boolean)
+  // Cada palabra debe aparecer en algún campo, en cualquier orden.
+  const visibles =
+    buscar && palabras.length
+      ? consulta.data?.filter((item) => {
+          const t = normalizar(buscar(item).filter(Boolean).join(' '))
+          return palabras.every((p) => t.includes(p))
+        })
+      : consulta.data
+
   return (
     <div>
       <div className="mb-4 flex items-center justify-between gap-2">
@@ -52,6 +73,35 @@ export function PaginaCatalogo<T>({
         )}
       </div>
       {extra}
+      {buscar && !!consulta.data?.length && (
+        <div className="relative mb-3">
+          <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+          <Input
+            type="search"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder={placeholderBuscar}
+            aria-label={placeholderBuscar}
+            className="h-11 pr-10 pl-9"
+          />
+          {texto && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute top-1/2 right-1 -translate-y-1/2"
+              aria-label="Borrar búsqueda"
+              onClick={() => setTexto('')}
+            >
+              <X />
+            </Button>
+          )}
+          {palabras.length > 0 && (
+            <p className="text-muted-foreground mt-1 text-xs">
+              {visibles?.length ?? 0} de {consulta.data.length}
+            </p>
+          )}
+        </div>
+      )}
       <Card>
         <CardContent>
           {consulta.isPending ? (
@@ -60,9 +110,11 @@ export function PaginaCatalogo<T>({
             <ErrorCarga error={consulta.error} />
           ) : !consulta.data?.length ? (
             <Vacio>{vacio}</Vacio>
+          ) : !visibles?.length ? (
+            <Vacio>Nada coincide con “{texto.trim()}”.</Vacio>
           ) : (
             <ul className="divide-y">
-              {consulta.data.map((item) => (
+              {visibles.map((item) => (
                 <li key={claveFila(item)}>{fila(item)}</li>
               ))}
             </ul>

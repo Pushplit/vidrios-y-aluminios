@@ -48,6 +48,8 @@ export function Empleados() {
         vacio="Aún no hay trabajadores."
         onAgregar={() => abrir('nuevo')}
         claveFila={(e) => e.id}
+        buscar={(e) => [e.nombre]}
+        placeholderBuscar="Buscar trabajador…"
         fila={(e) => (
           <FilaCatalogo
             onClick={() => abrir(e)}

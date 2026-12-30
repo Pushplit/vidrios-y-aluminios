@@ -5,7 +5,7 @@ import { Cargando, ErrorCarga, Vacio } from '@/components/Estados'
 import { FilaMovimiento } from '@/components/FilaMovimiento'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAlertas, useHerramientasPrestadas, useMovimientos } from '@/lib/consultas'
-import { formatearCantidad, formatearFecha } from '@/lib/formato'
+import { formatearCantidad, formatearFecha, nombreCompleto } from '@/lib/formato'
 
 function VerTodo({ a }: { a: string }) {
   return (
@@ -52,7 +52,7 @@ export function Inicio() {
       <Tarjeta
         titulo={`Alertas de stock${alertas.data ? ` (${alertas.data.length})` : ''}`}
         icono={<AlertTriangle className="size-5 text-amber-600" />}
-        a="/inventario?alertas=1"
+        a="/inventario?semaforo=rojo"
       >
         {alertas.isPending ? (
           <Cargando filas={2} />
@@ -64,7 +64,7 @@ export function Inicio() {
           <ul className="divide-y">
             {alertas.data.slice(0, 5).map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-2 py-2">
-                <span className="truncate">{a.nombre}</span>
+                <span className="truncate">{nombreCompleto(a)}</span>
                 <span
                   className={
                     (a.stock ?? 0) < 0
@@ -100,7 +100,9 @@ export function Inicio() {
             {prestadas.data.slice(0, 5).map((p) => (
               <li key={`${p.empleado_id}-${p.articulo_id}`} className="py-2">
                 <div className="flex justify-between gap-2">
-                  <span className="truncate font-medium">{p.articulo}</span>
+                  <span className="truncate font-medium">
+                    {nombreCompleto({ ...p, nombre: p.articulo })}
+                  </span>
                   <span className="tabular-nums">{formatearCantidad(p.cantidad, p.unidad)}</span>
                 </div>
                 <p className="text-muted-foreground text-sm">

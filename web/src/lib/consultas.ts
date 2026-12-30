@@ -54,7 +54,7 @@ export function useHerramientasPrestadas() {
 
 export const SELECT_MOVIMIENTO = `
   id, tipo, cantidad, fecha, estatus, motivo_cancelacion,
-  articulo:articulos(id, codigo, nombre, unidad, tipo),
+  articulo:articulos(id, codigo, nombre, unidad, tipo, medida1, medida2, medida3, marca),
   empleado:empleados(id, nombre),
   obra:obras(id, codigo, nombre)
 ` as const
@@ -203,17 +203,24 @@ export function useGuardar<T extends TablaEditable>(tabla: T) {
   })
 }
 
-/** Alta o actualización masiva de artículos; el código decide si es nuevo o existente. */
+/** Sin `tipo`/`unidad`, un artículo nuevo queda como herraje / pieza. */
+export type FilaImportacion = Omit<Tablas['articulos']['Insert'], 'tipo'> & {
+  tipo?: string
+  stock_inicial: number | null
+}
+export type ResultadoImportacion = { nuevos: number; actualizados: number; entradas: number }
+
+/**
+ * Alta o actualización masiva de artículos (todo o nada); el código decide si es
+ * nuevo o existente. A los nuevos con stock_inicial se les registra una entrada.
+ */
 export function useImportarArticulos() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (filas: Tablas['articulos']['Insert'][]) => {
-      for (let i = 0; i < filas.length; i += 500) {
-        const { error } = await supabase
-          .from('articulos')
-          .upsert(filas.slice(i, i + 500), { onConflict: 'codigo' })
-        if (error) throw error
-      }
+    mutationFn: async (filas: FilaImportacion[]) => {
+      const { data, error } = await supabase.rpc('importar_articulos', { p_filas: filas })
+      if (error) throw error
+      return data as ResultadoImportacion
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['articulos'] })

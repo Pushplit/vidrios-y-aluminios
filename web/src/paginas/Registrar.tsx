@@ -15,7 +15,7 @@ import {
   useObras,
   useRegistrarMovimiento,
 } from '@/lib/consultas'
-import { ETIQUETA_TIPO, formatearCantidad, mensajeError } from '@/lib/formato'
+import { ETIQUETA_TIPO, formatearCantidad, mensajeError, nombreCompleto } from '@/lib/formato'
 import type { TipoMovimiento } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 
@@ -52,7 +52,7 @@ export function Registrar() {
     () =>
       (existencias.data ?? []).map((a) => ({
         valor: a.id!,
-        etiqueta: a.nombre ?? '',
+        etiqueta: nombreCompleto(a),
         detalle: `${a.codigo} · ${formatearCantidad(a.stock, a.unidad)}`,
         buscar: `${a.codigo} ${a.categoria ?? ''}`,
       })),
@@ -97,7 +97,7 @@ export function Registrar() {
         ? ` · ${empleados.data?.find((x) => x.id === empleadoId)?.nombre}`
         : ''
       toast.success(`${ETIQUETA_TIPO[tipo]} registrada`, {
-        description: `${formatearCantidad(n, articulo?.unidad)} de ${articulo?.nombre}${quien}`,
+        description: `${formatearCantidad(n, articulo?.unidad)} de ${articulo ? nombreCompleto(articulo) : ''}${quien}`,
       })
       // Se conservan tipo, empleado y obra para registrar varias cosas seguidas.
       setArticuloId(null)

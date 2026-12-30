@@ -9,7 +9,8 @@
 
 create view existencias with (security_invoker = true) as
 select a.id, a.codigo, a.nombre, a.tipo, a.categoria, a.unidad, a.stock_minimo, a.activo,
-  coalesce(sum(case m.tipo when 'salida' then -m.cantidad else m.cantidad end), 0) as stock
+  coalesce(sum(case m.tipo when 'salida' then -m.cantidad else m.cantidad end), 0) as stock,
+  a.medida1, a.medida2, a.medida3, a.marca
 from articulos a
 left join movimientos m on m.articulo_id = a.id and m.estatus = 'activo'
 group by a.id;
@@ -25,7 +26,8 @@ create view herramientas_prestadas with (security_invoker = true) as
 select e.id as empleado_id, e.nombre as empleado,
   a.id as articulo_id, a.codigo, a.nombre as articulo, a.unidad,
   sum(case m.tipo when 'salida' then m.cantidad else -m.cantidad end) as cantidad,
-  max(m.fecha) filter (where m.tipo = 'salida') as ultima_salida
+  max(m.fecha) filter (where m.tipo = 'salida') as ultima_salida,
+  a.medida1, a.medida2, a.medida3, a.marca
 from movimientos m
 join empleados e on e.id = m.empleado_id
 join articulos a on a.id = m.articulo_id
@@ -40,7 +42,8 @@ create view consumo_obras with (security_invoker = true) as
 select o.id as obra_id, o.codigo as obra_codigo, o.nombre as obra, o.estatus as obra_estatus,
   c.id as cliente_id, c.nombre as cliente,
   a.id as articulo_id, a.codigo, a.nombre as articulo, a.tipo, a.unidad,
-  sum(case m.tipo when 'salida' then m.cantidad else -m.cantidad end) as total
+  sum(case m.tipo when 'salida' then m.cantidad else -m.cantidad end) as total,
+  a.medida1, a.medida2, a.medida3, a.marca
 from movimientos m
 join obras o on o.id = m.obra_id
 left join clientes c on c.id = o.cliente_id

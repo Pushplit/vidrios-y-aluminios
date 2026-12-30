@@ -55,6 +55,8 @@ export function Clientes() {
         vacio="Aún no hay clientes."
         onAgregar={() => abrir('nuevo')}
         claveFila={(c) => c.id}
+        buscar={(c) => [c.nombre, c.telefono, c.notas]}
+        placeholderBuscar="Buscar por nombre o teléfono…"
         fila={(c) => (
           <FilaCatalogo
             onClick={() => abrir(c)}

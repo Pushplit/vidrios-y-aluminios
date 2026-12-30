@@ -28,7 +28,7 @@ import {
   type FiltrosMovimientos,
   type Movimiento,
 } from '@/lib/consultas'
-import { ETIQUETA_TIPO, formatearCantidad, mensajeError } from '@/lib/formato'
+import { ETIQUETA_TIPO, formatearCantidad, mensajeError, nombreCompleto } from '@/lib/formato'
 
 function CancelarDialog({ m, onCerrar }: { m: Movimiento | null; onCerrar: () => void }) {
   const [motivo, setMotivo] = useState('')
@@ -55,7 +55,7 @@ function CancelarDialog({ m, onCerrar }: { m: Movimiento | null; onCerrar: () =>
             <DialogTitle>Cancelar movimiento</DialogTitle>
             <DialogDescription>
               {m &&
-                `${ETIQUETA_TIPO[m.tipo as keyof typeof ETIQUETA_TIPO]} de ${formatearCantidad(m.cantidad, m.articulo?.unidad)} · ${m.articulo?.nombre}`}
+                `${ETIQUETA_TIPO[m.tipo as keyof typeof ETIQUETA_TIPO]} de ${formatearCantidad(m.cantidad, m.articulo?.unidad)} · ${m.articulo ? nombreCompleto(m.articulo) : ''}`}
               . El movimiento no se borra: queda marcado como cancelado y deja de contar en el
               stock.
             </DialogDescription>
@@ -152,7 +152,7 @@ export function Movimientos() {
               id="f-articulo"
               opciones={(articulos.data ?? []).map((a) => ({
                 valor: a.id,
-                etiqueta: a.nombre,
+                etiqueta: nombreCompleto(a),
                 detalle: a.codigo,
               }))}
               valor={f.articuloId ?? null}

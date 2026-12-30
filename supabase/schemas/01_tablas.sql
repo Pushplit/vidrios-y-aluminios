@@ -12,12 +12,30 @@ create table empleados (
 create table articulos (
   id bigint generated always as identity primary key,
   codigo text not null unique check (codigo <> '' and codigo = btrim(codigo)),
-  nombre text not null,
+  -- Sin espacios al inicio/fin ni dobles. Nombre + medidas + marca no se repiten (índice abajo).
+  nombre text not null
+    check (nombre <> '' and nombre = btrim(nombre) and nombre !~ '\s{2,}'),
   tipo text not null check (tipo in ('herraje','herramienta')),
   categoria text,
   unidad text not null default 'pieza'
     check (unidad in ('pieza','metro','par','caja','juego','rollo','kg','litro')),
   stock_minimo numeric not null default 0 check (stock_minimo >= 0),
+  -- Datos descriptivos y de precio (todos opcionales).
+  familia text,
+  modelo text,             -- en el Excel: TIPO (puerta, liso, otoño...)
+  color text,
+  marca text
+    check (marca is null or (marca <> '' and marca = btrim(marca) and marca !~ '\s{2,}')),
+  medida1 text,            -- texto: hay medidas como 3/4
+  medida2 text,
+  medida3 text,
+  m2 numeric check (m2 >= 0),
+  costo_proveedor numeric check (costo_proveedor >= 0),
+  costo_unitario numeric check (costo_unitario >= 0),
+  precio_publico numeric check (precio_publico >= 0),
+  mano_obra numeric check (mano_obra >= 0),
+  mano_obra_detalle text,
+  referencia text,         -- enlace o proveedor de consulta
   foto_path text,
   activo boolean not null default true
 );
@@ -77,5 +95,10 @@ create index on movimientos (articulo_id);
 create index on movimientos (empleado_id);
 create index on movimientos (fecha);
 create index on articulos (tipo);
+-- El mismo herraje puede repetirse si cambia la medida o la marca (sin distinguir mayúsculas).
+create unique index articulos_identidad_unica on articulos (
+  lower(nombre), lower(coalesce(medida1, '')), lower(coalesce(medida2, '')),
+  lower(coalesce(medida3, '')), lower(coalesce(marca, ''))
+);
 create index on movimientos (obra_id);
 create index on obras (cliente_id);

@@ -44,3 +44,61 @@ export function mensajeError(error: unknown) {
   }
   return 'Ocurrió un error inesperado.'
 }
+
+/** Quita espacios al inicio/fin y deja uno solo entre palabras. */
+export function limpiarTexto(s: string) {
+  return s.replace(/\s+/g, ' ').trim()
+}
+
+export type Luz = 'rojo' | 'amarillo' | 'verde' | 'gris'
+
+/** Hasta este múltiplo del mínimo el stock se considera "cerca del mínimo" (amarillo). */
+export const MARGEN_AMARILLO = 1.5
+
+/**
+ * Semáforo de stock: rojo = en o bajo el mínimo (o negativo), amarillo = cerca del
+ * mínimo, verde = bien surtido, gris = sin mínimo definido.
+ */
+export function semaforo(stock: number | null, minimo: number | null): Luz {
+  const s = stock ?? 0
+  const m = minimo ?? 0
+  if (s < 0) return 'rojo'
+  if (m <= 0) return 'gris'
+  if (s <= m) return 'rojo'
+  if (s <= m * MARGEN_AMARILLO) return 'amarillo'
+  return 'verde'
+}
+
+type ConVariante = {
+  medida1?: string | null
+  medida2?: string | null
+  medida3?: string | null
+  marca?: string | null
+}
+
+/** Medidas de un artículo: "1/4 × 2". Vacío si no tiene. */
+export function medidas(a: ConVariante) {
+  return [a.medida1, a.medida2, a.medida3].filter(Boolean).join(' × ')
+}
+
+/** Lo que distingue a artículos con el mismo nombre: "1/4 × 2 · Truper". */
+export function variante(a: ConVariante) {
+  return [medidas(a), a.marca].filter(Boolean).join(' · ')
+}
+
+/** Nombre con medidas y marca: "Tornillo pija · 1/4 × 2 · Truper". */
+export function nombreCompleto(a: ConVariante & { nombre?: string | null }) {
+  return [a.nombre, variante(a)].filter(Boolean).join(' · ')
+}
+
+const k = (v: string | null | undefined) => (v ?? '').trim().toLowerCase()
+
+/** Mismo herraje sin importar la marca (nombre + medidas), para agrupar. */
+export function claveProducto(a: ConVariante & { nombre?: string | null }) {
+  return [a.nombre, a.medida1, a.medida2, a.medida3].map(k).join('|')
+}
+
+/** Identidad del artículo: nombre + medidas + marca (no se puede repetir). */
+export function claveArticulo(a: ConVariante & { nombre?: string | null }) {
+  return `${claveProducto(a)}|${k(a.marca)}`
+}

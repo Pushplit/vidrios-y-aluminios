@@ -32,11 +32,14 @@ for d in filas(wb['empleados']):
     activo = str(d.get('activo') or 'sí').strip().lower() != 'no'
     sql.append(f"insert into public.empleados (nombre, activo) values ({q(d['nombre'])}, {activo});")
 entradas = 0
+COLUMNAS = ['codigo', 'nombre', 'tipo', 'categoria', 'familia', 'modelo', 'color', 'marca', 'medida1',
+            'medida2', 'medida3', 'm2', 'unidad', 'costo_proveedor', 'costo_unitario',
+            'precio_publico', 'mano_obra', 'mano_obra_detalle', 'referencia']
 for d in filas(wb['articulos']):
     activo = str(d.get('activo') or 'sí').strip().lower() != 'no'
-    sql.append('insert into public.articulos (codigo, nombre, tipo, categoria, unidad, stock_minimo, activo) values '
-               f"({q(d['codigo'])}, {q(d['nombre'])}, {q(d['tipo'])}, {q(d['categoria'])}, {q(d['unidad'])}, "
-               f"coalesce({q(d.get('stock_minimo'))}::numeric, 0), {activo});")
+    sql.append(f"insert into public.articulos ({', '.join(COLUMNAS)}, stock_minimo, activo) values ("
+               + ', '.join(q(d.get(c)) for c in COLUMNAS)
+               + f", coalesce({q(d.get('stock_minimo'))}::numeric, 0), {activo});")
     if d.get('stock_inicial') not in (None, '') and float(d['stock_inicial']) > 0:
         entradas += 1
         sql.append("insert into public.movimientos (articulo_id, tipo, cantidad, creado_por) select id, 'entrada', "
