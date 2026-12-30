@@ -28,3 +28,6 @@ revoke execute on function crear_perfil() from public, anon, authenticated;
 
 -- El código automático de obras usa esta secuencia al insertar.
 revoke all on sequence obras_codigo_seq from anon;
+
+-- Función del trigger de fechas de movimientos: tampoco se llama directamente.
+revoke execute on function movimientos_fechas() from public, anon, authenticated;

@@ -69,30 +69,37 @@ export type FiltrosMovimientos = {
   limite?: number
 }
 
+/** Movimientos con los filtros aplicados, del más reciente al más antiguo (sin límite). */
+function consultaMovimientos(f: FiltrosMovimientos) {
+  let q = supabase
+    .from('movimientos')
+    .select(SELECT_MOVIMIENTO)
+    .order('fecha', { ascending: false })
+    .order('id', { ascending: false })
+  if (!f.incluirCancelados) q = q.eq('estatus', 'activo')
+  // Fechas en hora local del navegador.
+  if (f.desde) q = q.gte('fecha', new Date(`${f.desde}T00:00:00`).toISOString())
+  if (f.hasta) {
+    const fin = new Date(`${f.hasta}T00:00:00`)
+    fin.setDate(fin.getDate() + 1)
+    q = q.lt('fecha', fin.toISOString())
+  }
+  if (f.empleadoId) q = q.eq('empleado_id', f.empleadoId)
+  if (f.articuloId) q = q.eq('articulo_id', f.articuloId)
+  if (f.obraId) q = q.eq('obra_id', f.obraId)
+  return q
+}
+
 export function useMovimientos(f: FiltrosMovimientos = {}) {
   return useQuery({
     queryKey: ['movimientos', f],
-    queryFn: async () => {
-      let q = supabase
-        .from('movimientos')
-        .select(SELECT_MOVIMIENTO)
-        .order('fecha', { ascending: false })
-        .order('id', { ascending: false })
-        .limit(f.limite ?? 200)
-      if (!f.incluirCancelados) q = q.eq('estatus', 'activo')
-      // Fechas en hora local del navegador.
-      if (f.desde) q = q.gte('fecha', new Date(`${f.desde}T00:00:00`).toISOString())
-      if (f.hasta) {
-        const fin = new Date(`${f.hasta}T00:00:00`)
-        fin.setDate(fin.getDate() + 1)
-        q = q.lt('fecha', fin.toISOString())
-      }
-      if (f.empleadoId) q = q.eq('empleado_id', f.empleadoId)
-      if (f.articuloId) q = q.eq('articulo_id', f.articuloId)
-      if (f.obraId) q = q.eq('obra_id', f.obraId)
-      return datos(await q)
-    },
+    queryFn: async () => datos(await consultaMovimientos(f).limit(f.limite ?? 200)),
   })
+}
+
+/** Todos los movimientos con esos filtros (no solo los 200 de la pantalla), para exportar. */
+export function todosLosMovimientos(f: FiltrosMovimientos) {
+  return todas((d, h) => consultaMovimientos(f).range(d, h))
 }
 
 export type Movimiento = NonNullable<ReturnType<typeof useMovimientos>['data']>[number]

@@ -1,13 +1,15 @@
-import { Search } from 'lucide-react'
+import { Download, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Cargando, Encabezado, ErrorCarga, Vacio } from '@/components/Estados'
-import { COLOR_LUZ, Semaforo } from '@/components/Semaforo'
+import { COLOR_LUZ, Semaforo, TEXTO_LUZ } from '@/components/Semaforo'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useExistencias, useHerramientasPrestadas } from '@/lib/consultas'
+import { descargarCsv, hoyParaArchivo } from '@/lib/csv'
 import {
   claveProducto,
   formatearCantidad,
@@ -58,6 +60,28 @@ const FILTROS: { luz: Luz; etiqueta: string }[] = [
   { luz: 'verde', etiqueta: 'Bien' },
   { luz: 'gris', etiqueta: 'Sin mínimo' },
 ]
+
+/** Un renglón por artículo (también con "Agrupar marcas"), con su propio semáforo. */
+function exportar(lista: Renglon[], pestana: Pestana) {
+  const filas = lista.flatMap((r) =>
+    r.items.map((a) => ({
+      Código: a.codigo,
+      Nombre: a.nombre,
+      Largo: a.medida1,
+      Ancho: a.medida2,
+      'Calibre / grosor': a.medida3,
+      Marca: a.marca,
+      Tipo: a.tipo,
+      Categoría: a.categoria,
+      Unidad: a.unidad,
+      Stock: a.stock ?? 0,
+      'Stock mínimo': a.stock_minimo ?? 0,
+      Semáforo: TEXTO_LUZ[renglon('', [a]).luz],
+    })),
+  )
+  const sufijo = pestana === 'todos' ? '' : `_${pestana}s`
+  descargarCsv(`inventario${sufijo}_${hoyParaArchivo()}.csv`, filas)
+}
 
 function Fila({ r }: { r: Renglon }) {
   const a = r.items[0]
@@ -179,7 +203,18 @@ export function Inventario() {
 
   return (
     <div>
-      <Encabezado titulo="Inventario" />
+      <Encabezado titulo="Inventario">
+        {pestana !== 'prestadas' && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={lista.length === 0}
+            onClick={() => exportar(lista, pestana)}
+          >
+            <Download /> Descargar CSV
+          </Button>
+        )}
+      </Encabezado>
       <Tabs value={pestana} onValueChange={cambiarPestana} className="mb-4">
         <TabsList className="w-full">
           <TabsTrigger value="todos">Todos</TabsTrigger>

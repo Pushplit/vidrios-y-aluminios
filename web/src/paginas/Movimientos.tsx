@@ -1,4 +1,4 @@
-import { Ban, FilterX } from 'lucide-react'
+import { Ban, Download, FilterX } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -24,11 +24,39 @@ import {
   useCancelarMovimiento,
   useEmpleados,
   useMovimientos,
+  todosLosMovimientos,
   useObras,
   type FiltrosMovimientos,
   type Movimiento,
 } from '@/lib/consultas'
+import { descargarCsv, fechaParaCsv, hoyParaArchivo } from '@/lib/csv'
 import { ETIQUETA_TIPO, formatearCantidad, mensajeError, nombreCompleto } from '@/lib/formato'
+
+/** Todos los movimientos con los filtros actuales (no solo los 200 de la pantalla). */
+async function exportar(f: FiltrosMovimientos) {
+  const lista = await todosLosMovimientos(f)
+  if (lista.length === 0) {
+    toast.info('No hay movimientos con estos filtros')
+    return
+  }
+  descargarCsv(
+    `movimientos_${f.desde ?? 'inicio'}_a_${f.hasta ?? hoyParaArchivo()}.csv`,
+    lista.map((m) => ({
+      Fecha: fechaParaCsv(m.fecha),
+      Tipo: ETIQUETA_TIPO[m.tipo as keyof typeof ETIQUETA_TIPO] ?? m.tipo,
+      Código: m.articulo?.codigo,
+      Artículo: m.articulo ? nombreCompleto(m.articulo) : null,
+      Cantidad: m.cantidad,
+      Unidad: m.articulo?.unidad,
+      Trabajador: m.empleado?.nombre,
+      'Código obra': m.obra?.codigo,
+      Obra: m.obra?.nombre,
+      Estatus: m.estatus === 'activo' ? 'Activo' : 'Cancelado',
+      'Motivo de cancelación': m.motivo_cancelacion,
+    })),
+  )
+  toast.success(`${lista.length} movimientos descargados`)
+}
 
 function CancelarDialog({ m, onCerrar }: { m: Movimiento | null; onCerrar: () => void }) {
   const [motivo, setMotivo] = useState('')
@@ -96,6 +124,7 @@ export function Movimientos() {
     return obra > 0 ? { obraId: obra } : {}
   })
   const [aCancelar, setACancelar] = useState<Movimiento | null>(null)
+  const [exportando, setExportando] = useState(false)
   const movimientos = useMovimientos(f)
   const empleados = useEmpleados()
   const articulos = useArticulos()
@@ -103,14 +132,30 @@ export function Movimientos() {
 
   const hayFiltros = Object.values(f).some((v) => v !== undefined && v !== false)
 
+  async function descargar() {
+    setExportando(true)
+    try {
+      await exportar(f)
+    } catch (err) {
+      toast.error('No se pudo descargar', { description: mensajeError(err) })
+    } finally {
+      setExportando(false)
+    }
+  }
+
   return (
     <div>
       <Encabezado titulo="Movimientos">
-        {hayFiltros && (
-          <Button variant="ghost" size="sm" onClick={() => setF({})}>
-            <FilterX /> Limpiar filtros
+        <div className="flex flex-wrap justify-end gap-2">
+          {hayFiltros && (
+            <Button variant="ghost" size="sm" onClick={() => setF({})}>
+              <FilterX /> Limpiar filtros
+            </Button>
+          )}
+          <Button variant="outline" size="sm" disabled={exportando} onClick={descargar}>
+            <Download /> {exportando ? 'Descargando…' : 'Descargar CSV'}
           </Button>
-        )}
+        </div>
       </Encabezado>
 
       <Card className="mb-4">
